@@ -40,7 +40,7 @@ plot outlier ด้วย boxplot ซึ่งสงสัยว่า outlier �
 ส่วน outlier อื่นๆ ที่เป็นยอดสั่งซื้อจำนวนมากแต่ไม่ติดลบ **ไม่ได้ลบออก** เพราะมีโอกาสเป็นลูกค้า B2B ที่ซื้อจริง ไม่ใช่ข้อมูลผิด
 
 **Price ≤ 0**
-เช็ค `price ≤ 0` พบว่าแถวเหล่านี้ไม่ใช่ transaction จริง เช่น `StockCode` เป็น `M` (manual entry) หรือ free sample เลยลบไปทั้งหมด — ถึงแม้ revenue จะเป็น 0 อยู่แล้ว แต่ถ้าเก็บไว้จะไปปนกับการนับ Frequency ทำให้ลูกค้าดู active เกินจริง
+เช็ค `price ≤ 0` พบว่าแถวเหล่านี้ไม่ใช่ transaction จริง เช่น `StockCode` เป็น `M` (manual entry) หรือ free sample เลยลบไปทั้งหมด ถึงแม้ revenue จะเป็น 0 อยู่แล้ว แต่ถ้าเก็บไว้จะไปปนกับการนับ Frequency ทำให้ลูกค้าดู active เกินจริง
 
 ## 3. Feature Creation
 
@@ -75,7 +75,7 @@ plot outlier ด้วย boxplot ซึ่งสงสัยว่า outlier �
 sep = วันที่ล่าสุดในข้อมูล − 90 วัน
 ```
 
-ใช้ transaction ก่อน `sep` มาคำนวณ RFM และสร้าง label ว่าลูกค้าคนไหน churn (ไม่กลับมาซื้อหลัง `sep`) — เพื่อป้องกันไม่ให้โมเดล "เห็นอนาคต" ตอนคำนวณ feature
+ใช้ transaction ก่อน `sep` มาคำนวณ RFM และสร้าง label ว่าลูกค้าคนไหน churn (ไม่กลับมาซื้อหลัง `sep`) เพื่อป้องกันไม่ให้โมเดล "เห็นอนาคต" ตอนคำนวณ feature
 
 สร้าง dataframe เพื่อเตรียมข้อมูลสำหรับเทรนโมเดล:
 
@@ -86,22 +86,20 @@ sep = วันที่ล่าสุดในข้อมูล − 90 วั
 
 แบ่ง `train_test_split` (80/20) บน dataframe นี้อีกครั้ง เพื่อใช้ประเมินว่าโมเดล generalize กับลูกค้าที่ไม่เคยเห็นได้ดีแค่ไหน
 
-> หมายเหตุ: split นี้คนละหน้าที่กับ temporal split ใน step 7 — temporal split สร้าง label, ส่วน split นี้ใช้ประเมินโมเดล
-
-## 9. Baseline Model — Logistic Regression
+## 9. Baseline Model: Logistic Regression
 
 Train baseline model พร้อมเช็ค class imbalance
 
-ตั้งค่า `lambda` (L2 regularization) และใช้ pipeline scale ข้อมูลด้วย `StandardScaler` เพราะ Recency, Frequency, Monetary มี scale ต่างกันมาก — ถ้าไม่ scale ก่อน penalty ของ L2 จะไม่ fair ต่อทุก feature
+ตั้งค่า `lambda` (L2 regularization) และใช้ pipeline scale ข้อมูลด้วย `StandardScaler` เพราะ Recency, Frequency, Monetary มี scale ต่างกันมาก ถ้าไม่ scale ก่อน penalty ของ L2 จะไม่ fair ต่อทุก feature
 
 Model: **Logistic Regression**, L2 penalty, `cv=5`
 
 **Evaluation (train + test):**
 - Accuracy, F1, Confusion Matrix, AUC-ROC
-- Bar plot feature importances — ดูว่า feature ไหนสำคัญต่อการ predict
-- SHAP values — ตรวจสอบว่าโมเดล make sense ตาม logic ที่ควรจะเป็นหรือไม่ (เช่น ถ้า recency สูง โอกาสที่ลูกค้าจะไม่กลับมาก็ควรสูงตาม)
+- Bar plot feature importances: ดูว่า feature ไหนสำคัญต่อการ predict
+- SHAP values: ตรวจสอบว่าโมเดล make sense ตาม logic ที่ควรจะเป็นหรือไม่ (เช่น ถ้า recency สูง โอกาสที่ลูกค้าจะไม่กลับมาก็ควรสูงตาม)
 
-## 10. Production Model — XGBoost
+## 10. Production Model: XGBoost
 
 ทำโมเดลสำหรับ production: **XGBoost**
 
@@ -124,4 +122,4 @@ Model: **Logistic Regression**, L2 penalty, `cv=5`
 
 - เพิ่ม column `risk_score` ใน `rfm_model`
 - plot distribution ของ churn prediction พร้อม KDE line เพื่อดูว่าโมเดล predict กระจายตัวดีแค่ไหน (ไม่ได้ predict ค่าเดิมซ้ำๆ)
-- สร้าง **watchlist.csv** — รายชื่อลูกค้าที่ใช้จ่ายเยอะ แต่มีแนวโน้มสูงที่จะไม่ใช้บริการต่อ
+- สร้าง **watchlist.csv** รายชื่อลูกค้าที่ใช้จ่ายเยอะ แต่มีแนวโน้มสูงที่จะไม่ใช้บริการต่อ
